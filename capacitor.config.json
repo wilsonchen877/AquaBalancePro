@@ -1,0 +1,20 @@
+{
+  "appId": "com.aquabalance.aquabalance_pro",
+  "appName": "AquaBalance Pro",
+  "webDir": "web",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "AdMob": {
+      "appIdAndroid": "ca-app-pub-3940256099942544~3347511713",
+      "initializeForTesting": true
+    }
+  },
+  "android": {
+    "buildOptions": {
+      "releaseType": "AAB"
+    }
+  }
+}

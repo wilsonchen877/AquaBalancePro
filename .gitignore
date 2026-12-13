@@ -1,0 +1,37 @@
+# Signing keys, keystores, and credentials (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.pem
+keystore.properties
+android/keystore.properties
+.env
+.env.*
+google-services.json
+
+# Gradle & Android build caches
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/bundletool.jar
+
+# Compiled release artifacts
+*.apk
+*.aab
+*.idsig
+release_output/
+
+# Proprietary/system fonts copied locally during asset sync
+android/app/src/main/assets/fonts/
+
+# Node / Flutter / IDE / OS files
+node_modules/
+.dart_tool/
+build/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

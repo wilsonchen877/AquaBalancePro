@@ -1,0 +1,24 @@
+{
+  "name": "AquaBalance Pro - 水質化學平衡管理師",
+  "short_name": "AquaBalance",
+  "description": "Offline Pool & Spa Water Chemistry Manager",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#006670",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

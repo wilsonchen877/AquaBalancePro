@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#006670">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>AquaBalance Pro - 水質化學平衡管理師</title>
+  <script>
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem('aquabalance_theme');
+        var theme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark-mode');
+        } else {
+          document.documentElement.classList.remove('dark-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="app.css">
+  <link rel="icon" href="icon-192.png">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Top Minimal Status Bar (Safe Area Compliant - Ultra Clean) -->
+    <header class="top-bar">
+      <div class="pool-selector-btn" id="pool-selector-btn" data-i18n-title="poolSelectorTitle" title="切換或自訂泳池水量">
+        <span class="pool-icon" id="pool-icon">🏊</span>
+        <div class="pool-text-group">
+          <span class="pool-name" id="top-pool-name">1,500 gal 訓練池</span>
+          <span class="pool-hint" data-i18n="tapToChangeVolume">點擊修改水量</span>
+        </div>
+        <span class="dropdown-arrow">▾</span>
+      </div>
+
+      <div class="top-right-group">
+        <!-- Theme Toggle Button (Light / Dark Mode) -->
+        <button type="button" id="theme-toggle-btn" class="icon-pill-btn theme-toggle-btn" data-i18n-title="themeToggleTitle" title="切換深色 / 淺色模式" aria-label="切換深色 / 淺色模式">
+          <span id="top-theme-icon">🌙</span>
+        </button>
+        <!-- Drawer Hamburger (All settings & status consolidated inside Drawer) -->
+        <button id="menu-btn" class="icon-pill-btn menu-btn" data-i18n-title="menuTitle" title="選單">☰</button>
+      </div>
+    </header>
+
+    <!-- 1B. Ultra-Slim 44px Top Timer Bar (In normal document flow: pushes content down, NEVER overlaps Water Score Card) -->
+    <div class="slim-timer-bar" id="circulation-timer-banner" style="display: none;">
+      <div class="slim-timer-inner">
+        <div class="slim-timer-left">
+          <span class="slim-timer-icon" id="timer-spin-icon">⏱️</span>
+          <span class="slim-timer-text" id="timer-banner-title">Dichlor 循環中</span>
+          <span class="slim-timer-clock" id="timer-banner-clock">30:00</span>
+        </div>
+        <div class="slim-timer-right">
+          <button type="button" class="slim-timer-btn" id="timer-pause-btn" data-i18n-title="timerPauseTitle" title="暫停 / 繼續">⏸</button>
+          <button type="button" class="slim-timer-btn slim-done-btn" id="timer-done-early-btn" data-i18n-title="timerDoneEarlyTitle" title="提前完成此步驟">✓</button>
+          <button type="button" class="slim-timer-btn slim-demo-btn" id="timer-fast-test-btn" data-i18n-title="timerFastTestTitle" title="快速倒數 3 秒測試通知與音效" style="display:none;">⚡3s</button>
+          <button type="button" class="slim-timer-btn slim-close-btn" id="timer-cancel-btn" data-i18n-title="timerCancelTitle" title="取消計時">✕</button>
+        </div>
+      </div>
+      <div class="slim-timer-progress-track">
+        <div class="slim-timer-progress-fill" id="timer-progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Main 3-Step Streamlined Page -->
+    <main class="streamlined-container">
+
+      <!-- TOP DASHBOARD: 0-100 WATER QUALITY HEALTH SCORE CARD -->
+      <section class="step-card water-score-card score-excellent" id="water-score-card">
+        <div class="score-main-row">
+          <div class="score-gauge-circle" id="score-gauge-circle">
+            <div class="score-gauge-inner">
+              <span class="score-num" id="water-score-num">95</span>
+              <span class="score-max">/ 100</span>
+            </div>
+          </div>
+
+          <div class="score-info-col">
+            <div class="score-header-line">
+              <span class="score-title-tag" data-i18n="waterScoreTitle">水質健康綜合評分</span>
+              <button type="button" class="score-unit-tag clickable" id="score-unit-indicator" data-i18n-title="unitToggleTitle" title="點擊切換公制 / 美制">公制 (g / ml / °C) ⇄</button>
+            </div>
+            <div class="score-status-badge" id="water-score-badge">
+              優良 / 適合暢游 🏊‍♂️
+            </div>
+            <p class="score-status-desc" id="water-score-desc">
+              水質潔淨平衡，殺菌力與酸鹼度皆在最佳狀態！
+            </p>
+          </div>
+        </div>
+
+        <div class="score-breakdown-row" id="score-breakdown-row">
+          <button type="button" class="score-mini-pill" data-param="ph">
+            <span class="mini-pill-label">pH (30%)</span>
+            <strong class="mini-pill-val" id="subscore-ph">30/30</strong>
+          </button>
+          <button type="button" class="score-mini-pill" data-param="fc">
+            <span class="mini-pill-label" id="subscore-fc-label">FC (30%)</span>
+            <strong class="mini-pill-val" id="subscore-fc">30/30</strong>
+          </button>
+          <button type="button" class="score-mini-pill" data-param="ta">
+            <span class="mini-pill-label">TA (20%)</span>
+            <strong class="mini-pill-val" id="subscore-ta">20/20</strong>
+          </button>
+          <button type="button" class="score-mini-pill" data-param="ch">
+            <span class="mini-pill-label">CH (20%)</span>
+            <strong class="mini-pill-val" id="subscore-ch">20/20</strong>
+          </button>
+        </div>
+
+        <button type="button" class="score-action-cta" id="score-action-cta">
+          ✨ 水質理想，無需加藥！
+        </button>
+      </section>
+      
+      <!-- STEP 1: WATER QUALITY INPUT -->
+      <section class="step-card">
+        <div class="step-title-row">
+          <div class="step-badge">1</div>
+          <h2 class="step-heading" data-i18n="step1Title">輸入目前水質</h2>
+          <span class="step-subtitle" data-i18n="step1Subtitle">拍照自動填入或直接點擊數字微調</span>
+        </div>
+
+        <!-- Big Scan Button with Daily Quota Badge -->
+        <div class="scanner-action-box">
+          <button id="open-scanner-btn" class="big-action-btn scan-btn">
+            <span class="btn-emoji">📷</span>
+            <div class="btn-text">
+              <strong data-i18n="scanStripBtn">拍照 / 選照片全自動掃描</strong>
+              <small data-i18n="scanStripSub">EASYTEST 7合1 原廠色卡校正・免手動拉框</small>
+            </div>
+            <span class="scan-quota-badge" id="scan-quota-badge">今日剩餘 3 次</span>
+          </button>
+          <div class="recommended-strip-banner" data-i18n="recommendedStripModel">
+            💡 官方推薦使用：EASYTEST 7 in 1 泳池與 Spa 專用試紙 (精準比色校正)
+          </div>
+        </div>
+
+        <!-- 4 Core Data Cards -->
+        <div class="core-grid">
+          <!-- Card 1: pH -->
+          <div class="data-card status-ideal" id="card-ph" data-param="ph">
+            <div class="card-top">
+              <span class="param-name" data-i18n="paramPh">pH 酸鹼值</span>
+              <span class="target-range" id="target-ph">目標 7.4-7.6</span>
+            </div>
+            <div class="card-number" id="val-ph">7.50</div>
+            <div class="card-range-bar" id="range-bar-ph">
+              <div class="card-range-ideal"></div>
+              <div class="card-range-dot"></div>
+            </div>
+            <div class="card-footer">
+              <span class="status-text" id="status-text-ph">標準理想</span>
+              <span class="edit-hint" data-i18n="tapToEdit">點擊修改 ✎</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Free Chlorine / Bromine -->
+          <div class="data-card status-ideal" id="card-fc" data-param="fc">
+            <div class="card-top">
+              <span class="param-name" id="label-fc">游離氯 (FC)</span>
+              <span class="target-range" id="target-fc">目標 2.0-4.0 ppm</span>
+            </div>
+            <div class="card-number" id="val-fc">3.0</div>
+            <div class="card-range-bar" id="range-bar-fc">
+              <div class="card-range-ideal"></div>
+              <div class="card-range-dot"></div>
+            </div>
+            <div class="card-footer">
+              <span class="status-text" id="status-text-fc">標準理想</span>
+              <span class="edit-hint" data-i18n="tapToEdit">點擊修改 ✎</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Total Alkalinity (TA) -->
+          <div class="data-card status-ideal" id="card-ta" data-param="ta">
+            <div class="card-top">
+              <span class="param-name" data-i18n="paramTa">總鹼度 (TA)</span>
+              <span class="target-range" id="target-ta">目標 80-120 ppm</span>
+            </div>
+            <div class="card-number" id="val-ta">100</div>
+            <div class="card-range-bar" id="range-bar-ta">
+              <div class="card-range-ideal"></div>
+              <div class="card-range-dot"></div>
+            </div>
+            <div class="card-footer">
+              <span class="status-text" id="status-text-ta">標準理想</span>
+              <span class="edit-hint" data-i18n="tapToEdit">點擊修改 ✎</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Total Hardness -->
+          <div class="data-card status-ideal" id="card-ch" data-param="ch">
+            <div class="card-top">
+              <span class="param-name" data-i18n="paramCh">總硬度</span>
+              <span class="target-range" id="target-ch">目標 150-250 ppm</span>
+            </div>
+            <div class="card-number" id="val-ch">200</div>
+            <div class="card-range-bar" id="range-bar-ch">
+              <div class="card-range-ideal"></div>
+              <div class="card-range-dot"></div>
+            </div>
+            <div class="card-footer">
+              <span class="status-text" id="status-text-ch">標準理想</span>
+              <span class="edit-hint" data-i18n="tapToEdit">點擊修改 ✎</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggle Button for remaining 4 parameters -->
+        <div class="toggle-secondary-container">
+          <button type="button" id="toggle-secondary-params-btn" class="toggle-secondary-btn">
+            <span id="toggle-secondary-text">展開查看進階指標 (CYA / 總氯 / 總溴 / 水溫)</span>
+            <span id="toggle-secondary-icon" class="arrow-icon">⌵</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Secondary 4 Cards (2x2 Grid) -->
+        <div id="secondary-params-box" class="secondary-params-box" style="display: none;">
+          <div class="secondary-grid">
+            <!-- Card 5: Cyanuric Acid (CYA) -->
+            <div class="data-card data-card-sub status-ideal" id="card-cya" data-param="cya">
+              <div class="card-top">
+                <span class="param-name" data-i18n="paramCya">氰尿酸 (CYA)</span>
+                <span class="target-range" id="target-cya">目標 30-50 ppm</span>
+              </div>
+              <div class="card-number" id="val-cya">40</div>
+              <div class="card-footer">
+                <span class="status-text" id="status-text-cya">標準理想</span>
+                <span class="edit-hint">✎</span>
+              </div>
+            </div>
+
+            <!-- Card 6: Total Chlorine (TC) -->
+            <div class="data-card data-card-sub status-ideal" id="card-tc" data-param="tc">
+              <div class="card-top">
+                <span class="param-name" data-i18n="paramTc">總氯 (TC)</span>
+                <span class="target-range" id="target-tc">目標 2.0-4.0 ppm</span>
+              </div>
+              <div class="card-number" id="val-tc">3.0</div>
+              <div class="card-footer">
+                <span class="status-text" id="status-text-tc">標準理想</span>
+                <span class="edit-hint">✎</span>
+              </div>
+            </div>
+
+            <!-- Card 7: Total Bromine (Br) -->
+            <div class="data-card data-card-sub status-ideal" id="card-bromine" data-param="bromine">
+              <div class="card-top">
+                <span class="param-name" data-i18n="paramBromine">總溴 (Br)</span>
+                <span class="target-range" id="target-bromine">目標 3.0-5.0 ppm</span>
+              </div>
+              <div class="card-number" id="val-bromine">4.0</div>
+              <div class="card-footer">
+                <span class="status-text" id="status-text-bromine">標準理想</span>
+                <span class="edit-hint">✎</span>
+              </div>
+            </div>
+
+            <!-- Card 8: Water Temperature (for LSI) -->
+            <div class="data-card data-card-sub status-ideal" id="card-tempF" data-param="tempF">
+              <div class="card-top">
+                <span class="param-name" data-i18n="paramTemp">水溫 (LSI)</span>
+                <span class="target-range" id="target-tempF">目標 28-31 °C</span>
+              </div>
+              <div class="card-number" id="val-tempF">28.9 °C</div>
+              <div class="card-footer">
+                <span class="status-text" id="status-text-tempF">標準理想</span>
+                <span class="edit-hint">✎</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: CHEMICAL INVENTORY CHIPS (Collapsible) -->
+      <section class="step-card" id="step2-section">
+        <div class="step-title-row inventory-header-row">
+          <div class="step-badge">2</div>
+          <h2 class="step-heading" data-i18n="step2Title">我手邊有的藥劑</h2>
+          <div class="inventory-header-controls">
+            <span class="inventory-count-badge" id="inventory-count-badge">已選 6 項</span>
+            <button type="button" class="inventory-toggle-btn" id="toggle-inventory-btn">編輯 ▾</button>
+          </div>
+          <span class="step-subtitle" data-i18n="step2Subtitle">按用途分類，點擊開關庫存</span>
+        </div>
+
+        <div class="inventory-collapsed-summary" id="inventory-collapsed-summary" style="display: none;"></div>
+
+        <div class="categorized-inventory-container" id="inventory-categories-container">
+          <!-- Categorized Capsule Chips dynamically rendered -->
+        </div>
+      </section>
+
+      <!-- STEP 3: ACTIONABLE DOSAGE ANSWER -->
+      <section class="step-card solution-card" id="step3-section">
+        <div class="step-title-row">
+          <div class="step-badge step-badge-accent">3</div>
+          <h2 class="step-heading" data-i18n="step3Title">今日加藥處方</h2>
+          <span class="step-subtitle" data-i18n="step3Subtitle">依照科學順序，照著做即可平衡水質</span>
+        </div>
+
+        <div id="step3-calc-basis" class="step3-calc-basis"></div>
+        <div id="step3-progress-bar" class="step3-progress-wrap" style="display: none;"></div>
+
+        <div id="prescription-output" class="prescription-container">
+          <!-- Instant dosage steps dynamically calculated -->
+        </div>
+
+        <div class="inline-legal-warning step3-legal-warning" style="margin-top: 12px; margin-bottom: 0;" data-i18n="inlineLegalWarning">
+          ⚠️ 注意：相機識別可能受環境光線、陰影與鏡頭色偏影響。投藥前請務必以肉眼比對試紙瓶身色卡，並遵循藥劑原廠說明分次少量添加。
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Slide-out Drawer (Secondary Features) -->
+    <div class="drawer-overlay" id="drawer-overlay"></div>
+    <aside class="drawer-panel" id="drawer-panel">
+      <div class="drawer-header">
+        <h3>AquaBalance Pro</h3>
+        <button id="close-drawer-btn" class="close-btn">✕</button>
+      </div>
+      <div class="drawer-body">
+        <!-- 1. Top Large Water Score & Health Status Card in Drawer -->
+        <div class="drawer-section">
+          <h4 data-i18n="drawerHealthHeader">水質評分與健康狀態</h4>
+          <div class="drawer-health-hero" id="drawer-health-hero">
+            <div class="drawer-health-top">
+              <div class="drawer-score-big" id="drawer-score-big">🟢 95分 優良</div>
+              <div class="status-indicator" id="overall-status-pill">
+                <span class="indicator-dot dot-ideal" id="status-indicator-dot"></span>
+                <span class="status-label" id="status-indicator-label">平衡良好</span>
+              </div>
+            </div>
+            <div class="drawer-health-desc" id="drawer-health-desc">適合暢游 🏊‍♂️ 水質潔淨平衡</div>
+          </div>
+        </div>
+
+        <!-- 2. Theme, Unit System & Language Switcher in Drawer -->
+        <div class="drawer-section">
+          <h4 data-i18n="drawerUnitLangHeader">外觀、度量單位與語言設定</h4>
+          <div class="drawer-theme-box" style="margin-bottom: 10px;">
+            <label class="drawer-sub-label" data-i18n="drawerThemeLabel">外觀主題切換</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="drawer-theme-light" data-i18n="themeLightBtn">☀️ 淺色模式</button>
+              <button type="button" class="toggle-btn" id="drawer-theme-dark" data-i18n="themeDarkBtn">🌙 深色模式</button>
+            </div>
+          </div>
+
+          <div class="drawer-unit-box">
+            <label class="drawer-sub-label" data-i18n="unitSystemLabel">度量單位切換</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn" id="drawer-unit-imperial" data-i18n="unitImperialBtn">美制 oz / gal</button>
+              <button type="button" class="toggle-btn active" id="drawer-unit-metric" data-i18n="unitMetricBtn">公制 g / ml</button>
+            </div>
+          </div>
+
+          <div class="drawer-lang-box" style="margin-top: 10px;">
+            <label class="drawer-sub-label" data-i18n="drawerLangLabel">語言切換</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="drawer-lang-zh">繁體中文</button>
+              <button type="button" class="toggle-btn" id="drawer-lang-en">English</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Pool Volume & Sanitizer Settings -->
+        <div class="drawer-section">
+          <h4 data-i18n="poolProfileSettings">水池水量與設定</h4>
+          <button class="drawer-item" id="drawer-change-pool-btn">
+            <span>🏊</span> <span data-i18n="editPoolGallons">修改泳池加侖數/水體類型</span>
+          </button>
+        </div>
+
+        <!-- 4. Advanced LSI Index -->
+        <div class="drawer-section">
+          <h4 data-i18n="advancedParameters">進階指標 (LSI 飽和指數)</h4>
+          <div class="lsi-mini-card" id="drawer-lsi-card">
+            <div class="lsi-val" id="drawer-lsi-val">LSI +0.12</div>
+            <div class="lsi-text" id="drawer-lsi-text">水質平衡穩定，不易腐蝕也不易沈澱鈣垢。</div>
+          </div>
+        </div>
+
+        <!-- 5. Safety Guide & Legal Disclaimer -->
+        <div class="drawer-section">
+          <h4 data-i18n="safetyGuide">安全手冊</h4>
+          <button class="drawer-item" id="drawer-safety-btn">
+            <span>🛡️</span> <span data-i18n="readSafetyGuidelines">化學品安全操作須知</span>
+          </button>
+          <button class="drawer-item" id="drawer-disclaimer-btn" style="margin-top: 8px;">
+            <span>⚖️</span> <span data-i18n="drawerDisclaimerBtn">免責聲明與安全規範</span>
+          </button>
+          <button class="drawer-item" id="drawer-adfree-btn" style="margin-top: 8px;">
+            <span>👑</span> <span id="drawer-adfree-label" data-i18n="drawerAdFreeBtn">終生免廣告 (US$ 0.99)</span>
+          </button>
+        </div>
+
+        <div class="drawer-footer">
+          <div class="offline-tag" data-i18n="offlineTag">🔒 水質數據 100% 本機保存 • 不上傳雲端</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Modal 1: Water Volume / Pool Setup Dialog ("問泳池加侖") -->
+    <div class="modal-backdrop" id="pool-modal" style="display:none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="setPoolTitle">設定您的泳池水量 (加侖)</h3>
+          <button class="close-btn" id="close-pool-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-hint" data-i18n="setPoolDesc">
+            請輸入或選擇您的水體總加侖數，系統將精確計算對應的化學加藥克數與毫升：
+          </p>
+
+          <div class="preset-pill-row">
+            <button class="preset-btn" data-vol="400" data-type="hotTub" data-i18n="presetHotTub">♨️ 400 gal (按摩池)</button>
+            <button class="preset-btn" data-vol="1500" data-type="swimSpa" data-i18n="presetSwimSpa">🏊 1,500 gal (訓練池)</button>
+            <button class="preset-btn" data-vol="15000" data-type="pool" data-i18n="presetPool">🏊‍♂️ 15,000 gal (標準池)</button>
+          </div>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label data-i18n="poolGallonsLabel">水池水量 (可輸入美制加侖或公制公升，自動雙向換算)</label>
+            <div class="dual-volume-grid">
+              <div class="input-with-unit">
+                <input type="number" inputmode="decimal" id="input-pool-gallons" class="form-input big-input" value="1500" min="10" max="200000" step="10">
+                <span class="unit-text" data-i18n="gallonsUnit">gal 加侖</span>
+              </div>
+              <div class="input-with-unit">
+                <input type="number" inputmode="decimal" id="input-pool-liters" class="form-input big-input" value="5678" min="40" max="750000" step="50">
+                <span class="unit-text" data-i18n="litersUnit">L 公升</span>
+              </div>
+            </div>
+            <small class="unit-sub" id="liters-conversion-hint">1,500 加侖 (gal) ≈ 5,678 公升 (L)</small>
+          </div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label data-i18n="sanitizerType">主要消毒方式</label>
+            <div class="toggle-group">
+              <button class="toggle-btn active" id="btn-san-cl" data-i18n="sanClBtn">氯消毒 (Chlorine)</button>
+              <button class="toggle-btn" id="btn-san-br" data-i18n="sanBrBtn">溴消毒 (Bromine)</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label data-i18n="unitSystemLabel">計量單位系統 (Units)</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn" id="modal-unit-imperial" data-i18n="unitImperialBtn">美制 (oz / fl oz / gal)</button>
+              <button type="button" class="toggle-btn active" id="modal-unit-metric" data-i18n="unitMetricBtn">公制 (g / ml / L)</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary btn-block" id="confirm-pool-btn" data-i18n="confirmSave">確認儲存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Quick Stepper / Slider / Direct Input / Presets for Parameters -->
+    <div class="modal-backdrop" id="param-modal" style="display:none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 id="param-modal-title">調整水質數據</h3>
+          <button class="close-btn" id="close-param-modal">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="stepper-display">
+            <input type="number" inputmode="decimal" class="stepper-direct-input" id="stepper-direct-input" value="7.50" step="0.05">
+            <span class="stepper-val" id="stepper-val-display" style="display:none;">7.5</span>
+            <span class="stepper-unit" id="stepper-unit-display">pH</span>
+          </div>
+          <div class="stepper-status-pill" id="stepper-status-pill">✅ 標準理想</div>
+          <div class="stepper-target-hint" id="stepper-target-hint">理想範圍：7.4 - 7.6</div>
+
+          <div class="stepper-controls">
+            <button class="step-btn" id="stepper-dec-large">- 10</button>
+            <button class="step-btn" id="stepper-dec">- 0.1</button>
+            <button class="step-btn step-btn-primary" id="stepper-inc">+ 0.1</button>
+            <button class="step-btn" id="stepper-inc-large">+ 10</button>
+          </div>
+
+          <div class="modal-range-wrap">
+            <div class="card-range-bar modal-range-bar" id="modal-range-bar">
+              <div class="card-range-ideal"></div>
+              <div class="card-range-dot"></div>
+            </div>
+            <input type="range" class="stepper-slider" id="stepper-slider" min="6.8" max="8.4" step="0.05" value="7.5">
+          </div>
+
+          <div class="stepper-presets-section">
+            <div class="stepper-presets-label" data-i18n="quickTapPresetsLabel">試紙常見刻度快選：</div>
+            <div class="stepper-presets-row" id="stepper-presets-row"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary btn-block" id="confirm-param-btn" data-i18n="done">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Test Strip Scanner Dialog (EASYTEST 7-Way Calibrated Pure Auto-Scan) -->
+    <div class="modal-backdrop" id="scanner-modal" style="display:none;">
+      <div class="modal-dialog scanner-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="scanModalTitle">📷 EASYTEST 7合1 全自動試紙掃描</h3>
+          <button class="close-btn" id="close-scanner-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <!-- 1. Immediate Auto-Scan Action Buttons (Snap / Gallery) -->
+          <div class="scanner-btn-row">
+            <label class="btn btn-primary btn-upload">
+              <span data-i18n="snapAutoScan">📷 拍照自動掃描</span>
+              <input type="file" id="modal-strip-camera-input" accept="image/*" capture="environment" style="display:none;">
+            </label>
+            <label class="btn btn-secondary btn-upload">
+              <span data-i18n="choosePhoto">🖼️ 選擇相片</span>
+              <input type="file" id="modal-strip-input" accept="image/*" style="display:none;">
+            </label>
+          </div>
+
+          <!-- Single Prompt Line Only -->
+          <div class="scanner-single-hint" id="scanner-single-hint" data-i18n="scannerOnlyHint">試紙完整入鏡即可，不用對齊</div>
+
+          <!-- 2. Auto-Lock Status Banner (Hidden while idle) -->
+          <div class="scanner-auto-status status-ready" id="scanner-auto-status" style="display:none;">
+            <span class="auto-status-badge">AUTO</span>
+            <span>正在自動搜尋試紙並校準 7 色塊...</span>
+          </div>
+
+          <!-- 3. Auto-Straightened Upright Preview Canvas + Read-only Lock Overlay -->
+          <div class="scanner-canvas-box" id="scanner-canvas-box">
+            <div class="scanner-idle-placeholder" id="scanner-idle-placeholder">
+              <span class="idle-cam-icon">📷</span>
+            </div>
+            <canvas id="scanner-canvas"></canvas>
+            <div id="sampler-overlay" class="sampler-overlay"></div>
+            <div id="auto-scan-beam" class="auto-scan-beam"></div>
+            <div class="scanner-retry-box" id="scanner-retry-box" style="display:none;">
+              <span class="retry-icon">⚠️</span>
+              <span class="retry-text" id="scanner-retry-text" data-i18n="scannerRetryMsg">請重拍，試紙完整入鏡即可</span>
+            </div>
+          </div>
+
+          <!-- 4. Sampled 7 Values List (Read-Only Auto-Detected Results) -->
+          <div class="sampled-preview-grid" id="sampled-preview-grid" style="display:none;">
+            <!-- Injected dynamically -->
+          </div>
+
+          <!-- Inline Legal & Safety Warning Below Camera Scan Results -->
+          <div class="inline-legal-warning scanner-legal-warning" data-i18n="inlineLegalWarning">
+            ⚠️ 注意：相機識別可能受環境光線、陰影與鏡頭色偏影響。投藥前請務必以肉眼比對試紙瓶身色卡，並遵循藥劑原廠說明分次少量添加。
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary btn-block" id="modal-apply-scan-btn" data-i18n="applyValuesToDashboard" style="display:none;">
+            ✅ 一鍵套用數據至主畫面
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 5: Safety Guidelines -->
+    <div class="modal-backdrop" id="safety-modal" style="display:none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="safetyModalTitle">🛡️ 化學品安全操作須知</h3>
+          <button class="close-btn" id="close-safety-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="safety-box alert-red">
+            <h4 data-i18n="safetyRule1Title">🚫 絕不混合乾氯與酸類</h4>
+            <p data-i18n="safetyRule1Desc">乾氯粉與酸類直接混合會立即產生致命高濃度有毒氯氣或爆炸！</p>
+          </div>
+          <div class="safety-box">
+            <h4 data-i18n="safetyRule2Title">💧 永遠將藥劑倒入水桶稀釋</h4>
+            <p data-i18n="safetyRule2Desc">切勿把水倒進酸中！先裝冷水，再將藥劑倒入攪拌溶解後倒入池中出水口。</p>
+          </div>
+          <div class="safety-box">
+            <h4 data-i18n="safetyRule3Title">🔄 加藥後運轉循環 30 分鐘</h4>
+            <p data-i18n="safetyRule3Desc">每次只加一種藥劑，運轉水泵充分混合後方可進行下一步調整或下水游泳。</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary btn-block" id="ack-safety-btn" data-i18n="iUnderstand">
+            我知道了，遵守安全操作
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 6: Scan Quota Exhausted / Watch Ad to Unlock -->
+    <div class="modal-backdrop" id="ad-unlock-modal" style="display:none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="quotaExhaustedTitle">⚠️ 免費掃描次數已用完</h3>
+          <button class="close-btn" id="close-ad-unlock-modal">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="quota-exhausted-icon">🎁</div>
+          <p class="modal-hint" style="font-size: 15px; margin-bottom: 12px; color: var(--text-main);" data-i18n-html="quotaExhaustedDesc">
+            今日免費 3 次已用完。<br>觀看一段短廣告可額外解鎖 <strong>5 次掃描機會</strong>！
+          </p>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 8px;">
+          <button class="btn btn-primary btn-block" id="watch-rewarded-ad-btn" data-i18n="watchAdUnlockBtn">
+            🎬 看廣告解鎖 (+5 次)
+          </button>
+          <button class="btn btn-secondary btn-block" id="cancel-ad-unlock-btn" data-i18n="cancel">
+            取消
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 8: Friendly Notification Permission Guide Dialog -->
+    <div class="modal-backdrop" id="notif-perm-modal" style="display:none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 id="notif-perm-title" data-i18n="notifPermTitle">🔔 開啟水泵循環完成通知</h3>
+          <button class="close-btn" id="close-notif-perm-modal">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div style="font-size: 42px; margin-bottom: 10px;">📲</div>
+          <p class="modal-hint" id="notif-perm-desc" data-i18n="notifPermDesc" style="font-size: 14px; color: var(--text-main); line-height: 1.5;">
+            請允許通知權限，以便在手機螢幕關閉時接收水泵循環完成提醒，並在下拉通知列即時查看剩餘時間。
+          </p>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 8px;">
+          <button class="btn btn-primary btn-block" id="allow-notif-perm-btn" data-i18n="allowNotifPermBtn">✅ 允許通知並開始計時</button>
+          <button class="btn btn-secondary btn-block" id="skip-notif-perm-btn" data-i18n="skipNotifPermBtn">略過，僅在畫面內計時</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 9: First-Launch & Drawer Legal Disclaimer & Safety Notice Modal -->
+    <div class="modal-backdrop legal-consent-backdrop" id="legal-disclaimer-modal" style="display:none;">
+      <div class="modal-dialog legal-disclaimer-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="legalModalTitle">⚖️ 免責聲明與使用安全規範</h3>
+          <button type="button" class="disclaimer-lang-btn" id="disclaimer-lang-toggle-btn">EN / 中文</button>
+        </div>
+        <div class="modal-body legal-modal-body">
+          <div class="legal-clause-card">
+            <h4 data-i18n="legalClause1Title">1. 僅供估算參考</h4>
+            <p data-i18n="legalClause1Body">AquaBalance Pro 提供之試紙影像色彩識別、水質評分與化學藥劑投放計算僅供日常維護估算參考，不構成專業水質工程或安全建議。</p>
+          </div>
+          <div class="legal-clause-card">
+            <h4 data-i18n="legalClause2Title">2. 光線與環境誤差</h4>
+            <p data-i18n="legalClause2Body">手機相機自動白平衡、環境光線、陰影及試紙品質皆可能導致顏色判讀誤差。使用者於添加任何化學藥劑前，必須親自以肉眼核對試紙瓶身原廠色卡，並以專業水質檢測工具進行最終確認。</p>
+          </div>
+          <div class="legal-clause-card">
+            <h4 data-i18n="legalClause3Title">3. 藥劑操作安全</h4>
+            <p data-i18n="legalClause3Body">請務必詳閱並遵守化學藥劑原廠標籤說明。切勿將不同藥劑混合，並請採「分次少量添加、循環後複測」原則，待水質完全平衡且符合安全標準後再行下水。</p>
+          </div>
+          <div class="legal-clause-card legal-clause-highlight">
+            <h4 data-i18n="legalClause4Title">4. 責任限制（按「現狀」提供）</h4>
+            <p data-i18n="legalClause4Body">本應用程式依「現狀 (AS IS)」提供，不附帶任何明示或暗示之保證。開發者對於因使用或依賴本程式資訊所導致之任何泳池/Spa 設備損壞、水質惡化、財產損失或人身傷害，概不承擔任何法律賠償責任。繼續使用本程式即表示您同意自行承擔所有操作風險。</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary btn-block" id="accept-disclaimer-btn" data-i18n="legalAcceptBtn">
+            ✅ 我瞭解並同意 (I Understand & Agree)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating NO AD Lifetime Upgrade Button ($0.99 USD) -->
+    <div class="mystery-adfree-box" id="mystery-adfree-box" style="display:none;">
+      <button type="button" class="mystery-box-close-btn" id="close-mystery-box-btn" aria-label="Close">×</button>
+      <button type="button" class="mystery-box-trigger" id="open-mystery-box-btn" title="👑 NO AD ($0.99)">
+        <span class="mystery-box-emoji">👑</span>
+        <span class="mystery-box-badge">NO AD</span>
+        <span class="mystery-box-price" id="floating-noad-price">$0.99</span>
+      </button>
+    </div>
+
+    <!-- Modal 10: $0.99 USD Lifetime Ad-Free Purchase Modal -->
+    <div class="modal-backdrop" id="mystery-adfree-modal" style="display:none;">
+      <div class="modal-dialog mystery-adfree-dialog">
+        <div class="modal-header">
+          <h3 data-i18n="mysteryModalTitle">👑 升級終生免廣告</h3>
+          <button type="button" class="close-btn" id="close-mystery-modal-btn">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="mystery-modal-hero-icon">👑</div>
+          <div class="lifetime-price-badge">
+            <strong id="lifetime-price-display">US$ 0.99</strong>
+            <span data-i18n="lifetimeOneTimeTag">一次性買斷・永久有效</span>
+          </div>
+          <p class="modal-hint mystery-modal-desc" data-i18n="mysteryModalDesc">
+            只要 0.99 美金即可永久解鎖純淨無廣告專業版！
+          </p>
+          <ul class="lifetime-benefits-list">
+            <li data-i18n="lifetimeBenefit1">✓ 永久移除所有底部橫幅廣告</li>
+            <li data-i18n="lifetimeBenefit2">✓ 試紙掃描無限次使用，無需看廣告解鎖</li>
+            <li data-i18n="lifetimeBenefit3">✓ 一次付費，無訂閱、無任何後續扣款</li>
+          </ul>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 8px;">
+          <button type="button" class="btn btn-primary btn-block" id="confirm-mystery-watch-btn" data-i18n="mysteryWatchBtn">
+            👑 US$ 0.99 立即解鎖終生免廣告
+          </button>
+          <button type="button" class="btn btn-secondary btn-block" id="restore-purchase-btn" data-i18n="restorePurchaseBtn">
+            🔄 恢復先前購買
+          </button>
+          <button type="button" class="btn btn-secondary btn-block" id="cancel-mystery-modal-btn" data-i18n="mysteryLaterBtn">
+            下次再說
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Floating Toast Notification -->
+    <div class="app-toast" id="app-toast"></div>
+
+  </div>
+
+  <script src="inventory.js"></script>
+  <script src="chemistry.js"></script>
+  <script src="scanner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
